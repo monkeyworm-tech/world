@@ -38,9 +38,41 @@
     </style>
 </head>
 <body id="run_IFRAME_HTML">
-    <iframe id="iframehtml5" class="iframe-default" name="GAME FRAME" style="background-color:#000" width="100%" height="100%" src="https://lolygames.github.io/gd-world/" title="Geometry Dash World" frameborder="0" border="0" scrolling="no" allowfullscreen allow="storage-access; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock"></iframe>
+    <iframe id="iframehtml5" class="iframe-default" name="GAME FRAME" style="background-color:#000" width="100%" height="100%" src="https://lolygames.github.io/gd-world/" title="Geometry Dash World" frameborder="0" border="0" scrolling="no" allowfullscreen allow="storage-access; autoplay; gamepad; local-fonts-migration" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-storage-access-by-user-activation"></iframe>
     
     <script>
+        // --- iOS PWA State & Session Preservation Handlers ---
+        const iframe = document.getElementById('iframehtml5');
+
+        // 1. Restore last known saved path on startup if available
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedPath = localStorage.getItem('gd_world_pwa_last_path');
+            if (savedPath && savedPath !== iframe.src) {
+                iframe.src = savedPath;
+            }
+        });
+
+        // 2. Listen for app backgrounding / hiding events on iOS
+        window.addEventListener('pagehide', (event) => {
+            if (iframe) {
+                try {
+                    localStorage.setItem('gd_world_pwa_last_path', iframe.contentWindow.location.href);
+                } catch (e) {
+                    localStorage.setItem('gd_world_pwa_last_path', iframe.src);
+                }
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && iframe) {
+                try {
+                    localStorage.setItem('gd_world_pwa_last_path', iframe.contentWindow.location.href);
+                } catch (e) {
+                    // Handled safely under cross-origin security rules
+                }
+            }
+        });
+
         // Register Service Worker for PWA
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
